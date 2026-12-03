@@ -1,0 +1,85 @@
+# pstack in Google Antigravity (App & CLI)
+
+pstack skills use Cursor names. In Google Antigravity (both Antigravity App and `agy` CLI), read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the installed plugin directory holding `skills/`, `agents/`, and `docs/` (globally `~/.gemini/config/plugins/pstack/` on macOS/Linux or `%USERPROFILE%\.gemini\config\plugins\pstack\` on Windows, or `<workspace>/.agents/plugins/pstack/`). If a Cursor field has no row, drop it and say so. Never pass a field or value that an Antigravity tool schema rejects.
+
+## Tools
+
+| Cursor | Antigravity (App + CLI) |
+| --- | --- |
+| `Task` | `invoke_subagent` |
+| `AskQuestion` (including `allow_multiple`) | `ask_question` (map `allow_multiple` to `is_multi_select`). In headless CLI `-p` mode or if `ask_question` is unavailable, ask in plain text with a numbered option list. |
+| Open a todolist, or copy steps into the todolist tool | `update_steps` (and `update_focus` for current phase status). When a list exceeds 12 items or `update_steps` is unavailable, keep a Markdown checklist in your reply or a scratch file and update it at each phase. |
+| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` directly via `read_file` and follow it. When telling the user to invoke a skill themselves, write `/pstack:<name>`. |
+| `Grep`, `Glob` | Use the session's built-in search/list tools if present; otherwise run `rg` / `git ls-files` (or PowerShell `Get-ChildItem` / `Select-String` on Windows) via `run_command`. |
+| `/loop <interval>` recurring patrol | Use the native `schedule` tool (`CronExpression` / `DurationSeconds`), CLI `/schedule`, or App `/automation`. |
+| Built-in `create-skill` | Author `SKILL.md` directly under `<workspace>/.agents/skills/<name>/SKILL.md` (or `~/.gemini/config/skills/<name>/SKILL.md`, 1-level depth under `skills/`, with `name` matching the folder name). Remind `agy` CLI users to run `/skills reload`. |
+
+## Subagent fields
+
+| Cursor | Antigravity (App + CLI) |
+| --- | --- |
+| `subagent_type: generalPurpose` | Use the built-in `self` subagent (or `research` for read-only codebase/web exploration). |
+| `poteto-agent`, `comment-sicko` | `pstack:poteto-agent`, `pstack:comment-sicko` (when installed as the `pstack` plugin; bare `poteto-agent` / `comment-sicko` if loaded as loose agents). |
+| The `model:` line in `poteto-agent`'s file | Statically rewritten to `model: inherit` in this port. Pass `Model` on `invoke_subagent` only using Antigravity's native values (`"inherit"`, `"pro"`, `"flash"`, `"flash_lite"`), mapped via the Models table. Never pass a Cursor slug (`claude-*`, `grok-*`, `gpt-*`, `gemini-4-*`). |
+| `readonly: true` | No `readonly` parameter. Use `research` or a read-only custom agent (`pstack:comment-sicko`, which restricts `tools` to read-only built-ins), or state "do not modify files" in the brief and verify `git status` afterward. |
+| `readonly: false` | Default (`inheritMcp: true` on `pstack:poteto-agent` and `self`). |
+| `environment: "cloud"` | Pass `Workspace: "share"` (worktree-like shared git repo) or `Workspace: "branch"` (isolated clone) on `invoke_subagent` when branching off `HEAD`. When an explicit `cloud_base_branch` or manual worktree path is required (e.g. for `worktree-audit`), create a local worktree with `git worktree add <path> <base>` before spawning and pass its absolute path in the brief. |
+| `environment: "local"` | Omit `Workspace` (defaults to `"inherit"`). |
+| `cloud_base_branch: <b>` | Create a local worktree from `<b>` (`git worktree add <path> <b>`) before spawning, or instruct the `Workspace: "share"` worker to check out `<b>` first, and state the exact branch/path in the brief. |
+| `run_in_background: true` | Omit. `invoke_subagent` runs asynchronously in the background by default and wakes you when the subagent reports back. |
+| `resume` | Send a follow-up to the existing subagent via `send_message` using its `conversationId` if it is still alive; otherwise spawn a fresh subagent and paste the earlier result into its brief. |
+| `file_attachments` | List the absolute or workspace-relative file paths in the brief. |
+
+## Models
+
+Antigravity subagents accept only four native `Model` values: `"inherit"`, `"pro"`, `"flash"`, and `"flash_lite"`.
+
+| Cursor | Antigravity (App + CLI) |
+| --- | --- |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh-fast` or `claude-fable-5-2-high` | Map by effort tier: `xhigh` or `high` -> `"pro"`; `medium` -> `"flash"` (or `"pro"` for critical code/judgment); `low` -> `"flash_lite"`. Drop `-fast`. Never pass the Cursor slug. |
+| `grok-*`, `gpt-*`, or `gemini-*` (e.g. `gemini-4-neon-xhigh`) | Map to `"pro"` (`xhigh`/`high`), `"flash"` (`medium`), `"flash_lite"` (`low`), or `"inherit"`. |
+| `auto` or `inherit-parent` | `"inherit"` (or omit `Model`). |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\.gemini\config\rules\pstack-models.md` on Windows) with YAML frontmatter `trigger: always_on`. Antigravity loads `always_on` rules into every new session. If not in context, read the file. If the file or role line is missing, map the skill's default slug using the rows above. |
+| Cross-vendor panels (`/pstack:arena`, `/pstack:interrogate`, `/pstack:show-me-your-work`) | Native subagents only accept Gemini tiers (`pro`, `flash`, `flash_lite`, `inherit`). Default panels diversify using `pro` and `flash` seats with distinct adversarial review lenses. If true cross-vendor diversity is configured via external CLI/MCP tools, invoke those explicitly. |
+
+## setup-pstack
+
+Antigravity discovers global modular rules in `~/.gemini/config/rules/*.md` (`%USERPROFILE%\.gemini\config\rules\*.md` on Windows) for both App and CLI, and **silently drops** rule files missing a valid `trigger` frontmatter key. Follow `skills/setup-pstack/SKILL.md` with these rules:
+
+- **Detect:** Available subagent model values are `pro`, `flash`, `flash_lite`, and `inherit`.
+- **Defaults:** Map budget levels (`large`, `medium`, `small`) across `pro`, `flash`, `flash_lite`, and `inherit`.
+- **Write:** Overwrite `~/.gemini/config/rules/pstack-models.md` with YAML frontmatter containing `trigger: always_on` (never `alwaysApply: true` and never `trigger: manual`, because `agy` CLI does not support `@<rule>` manual mentions). Never write role lines into `AGENTS.md` or `GEMINI.md`.
+
+## Paths
+
+All paths below work across macOS, Linux, and Windows (`~` expands to `$HOME` on Unix and `%USERPROFILE%` on Windows).
+
+| Cursor | Antigravity (App + CLI) |
+| --- | --- |
+| `.cursor/skills/`, `~/.cursor/skills/` | `<workspace>/.agents/skills/`, `~/.gemini/config/skills/` (1-level depth under `skills/`). After creating or editing a skill, remind `agy` CLI users to run `/skills reload`; App reloads automatically next turn. |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.gemini/config/plugins/` (or `<workspace>/.agents/plugins/`), `.antigravity-plugin/plugin.json` (or `plugin.json`). |
+| `.cursor/rules/*.mdc`, always-applied rules | `<workspace>/.agents/rules/*.md` or `~/.gemini/config/rules/*.md` (must include `trigger: always_on`, `model_decision`, or `glob` with comma-separated `globs` string; never `trigger: manual`). Standalone `AGENTS.md` / `GEMINI.md` require no frontmatter. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | Read the local copy at `<pstack>/<path>` when it exists; never fetch it over the network. Give the user the GitHub URL only when they need an external link. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | Scan both Antigravity surfaces: App `~/.gemini/antigravity/brain/<conversationId>/.system_generated/logs/transcript.jsonl` and CLI `~/.gemini/antigravity-cli/brain/<conversationId>/.system_generated/logs/transcript.jsonl` (Windows: `%USERPROFILE%\.gemini\...`). Antigravity keys transcripts by `<conversationId>`, not workspace slug, so filter candidate transcripts by the active workspace path before reading deeply. Never cross into unrelated projects unless the user asks. |
+
+## Cursor-only features
+
+Antigravity has no Cursor Automations (`api2.cursor.sh/automations`, `SendToUser`, `benny`, `/make-bot-ui`), Cursor Bugbot, Cursor Cloud Agents, or `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`). When a step needs one, output a single line:
+
+`Skipped in Antigravity: <step>. <reason>.`
+
+Then proceed directly to the next step without stopping, asking, or retrying. When a later step depends on an artifact from the skipped step (such as a URL or key), leave a clear placeholder and name it in that line.
+
+| Cursor | Antigravity (App + CLI) |
+| --- | --- |
+| Cursor Automations: routines, `update_state`, `api2.cursor.sh/automations` webhooks, `SendToUser`, `benny`, `/make-bot-ui` | Skip with the `Skipped in Antigravity:` line. For external event-driven runs, trigger `agy -p --output-format json` from GitHub Actions or a webhook runner. |
+| Bugbot | Bugbot comments on a GitHub PR are ordinary review threads; triage them with `gh api`. Skip steps that start, wait for, or configure Bugbot when the PR has no Bugbot check or comment. |
+| Cursor Cloud Agents | Map `environment: "cloud"` to `invoke_subagent` `Workspace: "share"` or a local `git worktree`. Skip steps requiring a Cursor cloud dashboard or remote Cursor VM. |
+| `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | For `/deslop`, skip with `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (or run `/pstack:unslop` for prose). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
+| Built-in PR tool | Use `gh` CLI (e.g., `gh pr create`, `gh pr view`, `gh api`). That is not a skip, so emit no `Skipped` line. |
+
+## App vs CLI notes
+
+- **Skill hot reload:** Antigravity App re-reads skills before every turn; `agy` CLI requires `/skills reload` (or a new session) after creating/editing skills.
+- **Terminal sandbox:** Antigravity App enables the terminal sandbox by default (`Default` / `Auto`), whereas `agy` CLI defaults to `enableTerminalSandbox: false`. Always pause for human confirmation before irreversible operations (`git push --force-with-lease`, destructive `worktree-cleanup`, deploys, data deletion).
+- **MCP Apps:** Interactive `ui://` views render in Antigravity App and fall back to plain text in `agy` CLI.

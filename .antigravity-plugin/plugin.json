@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pstack",
+  "displayName": "pstack",
+  "version": "0.15.50",
+  "description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "/pstack:setup-pstack",
+    "/pstack:poteto-mode reproduce and fix a bug with proof",
+    "/pstack:poteto-help which skill fits my task?"
+  ],
+  "author": {
+    "name": "Lauren Tan"
+  },
+  "homepage": "https://github.com/looluo/agystack",
+  "repository": "https://github.com/looluo/agystack",
+  "license": "MIT",
+  "keywords": [
+    "pstack",
+    "poteto-mode",
+    "workflow",
+    "principles",
+    "agent-style",
+    "subagents",
+    "unslop"
+  ]
+}

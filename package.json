@@ -1,0 +1,17 @@
+{
+  "name": "agystack",
+  "version": "0.15.50",
+  "private": true,
+  "type": "module",
+  "description": "Google Antigravity (App & CLI) port of cursor/plugins/pstack",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "node scripts/build.mjs --sync",
+    "validate": "node scripts/validate.mjs",
+    "install:local": "node scripts/install-local.mjs",
+    "check": "node scripts/build.mjs --check && node scripts/validate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
