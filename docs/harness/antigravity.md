@@ -19,7 +19,7 @@ pstack skills use Cursor names. In Google Antigravity (both Antigravity App and 
 | Cursor | Antigravity (App + CLI) |
 | --- | --- |
 | `subagent_type: generalPurpose` | Use the built-in `self` subagent (or `research` for read-only codebase/web exploration). |
-| `poteto-agent`, `comment-sicko` | `pstack:poteto-agent`, `pstack:comment-sicko` (when installed as the `pstack` plugin; bare `poteto-agent` / `comment-sicko` if loaded as loose agents). |
+| `poteto-agent`, `comment-sicko` | `poteto-agent`, `comment-sicko` (exact `TypeName` listed in the session `<subagents>` catalog; use `pstack:` prefix only if a surface namespaces agent names). `poteto-agent` explicitly declares `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`, and `send_message`. |
 | The `model:` line in `poteto-agent`'s file | Statically rewritten to `model: inherit` in this port. Pass `Model` on `invoke_subagent` only using Antigravity's native values (`"inherit"`, `"pro"`, `"flash"`, `"flash_lite"`), mapped via the Models table. Never pass a Cursor slug (`claude-*`, `grok-*`, `gpt-*`, `gemini-4-*`). |
 | `readonly: true` | No `readonly` parameter. Use `research` or a read-only custom agent (`pstack:comment-sicko`, which restricts `tools` to read-only built-ins), or state "do not modify files" in the brief and verify `git status` afterward. |
 | `readonly: false` | Default (`inheritMcp: true` on `pstack:poteto-agent` and `self`). |

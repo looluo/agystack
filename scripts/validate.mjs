@@ -243,6 +243,22 @@ for (const file of agentFiles) {
   if (/claude-|grok-|gpt-|is_background|~\/\.cursor\/plugins/i.test(text)) {
     fail(`agents/${file} still contains Cursor-only slug/field/path`);
   }
+  const declaredTools = fm.get("tools");
+  if (!Array.isArray(declaredTools) || declaredTools.length === 0) {
+    fail(`agents/${file} must explicitly declare a non-empty tools list`);
+  } else if (stem === "poteto-agent") {
+    for (const reqTool of ["read_file", "edit_file", "write_file", "run_command"]) {
+      if (!declaredTools.includes(reqTool)) {
+        fail(`agents/poteto-agent.md must explicitly include ${reqTool} in tools`);
+      }
+    }
+  } else if (stem === "comment-sicko") {
+    for (const forbiddenTool of ["edit_file", "write_file"]) {
+      if (declaredTools.includes(forbiddenTool)) {
+        fail(`agents/comment-sicko.md must stay read-only and omit ${forbiddenTool}`);
+      }
+    }
+  }
 }
 
 // 5. Audit statically patched files for zero unpatched Cursor write paths.
