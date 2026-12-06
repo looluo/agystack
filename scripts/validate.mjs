@@ -154,8 +154,8 @@ if (!existsSync(manifestPath)) {
 const skillsRoot = join(ROOT, "skills");
 const allowedSkillKeys = new Set(["name", "description", "disable-model-invocation", "license", "compatibility"]);
 const skillDirs = readdirSync(skillsRoot).filter((n) => statSync(join(skillsRoot, n)).isDirectory()).sort();
-if (skillDirs.length !== 58) {
-  warn(`Expected 58 skills (59 upstream minus make-bot-ui), found ${skillDirs.length}`);
+if (skillDirs.length !== 59) {
+  warn(`Expected 59 skills (60 upstream minus make-bot-ui), found ${skillDirs.length}`);
 }
 
 for (const dir of skillDirs) {
@@ -279,6 +279,7 @@ const strictNoCursorPaths = [
   "skills/poteto-mode/scripts/worktree-audit.sh",
   "skills/poteto-mode/scripts/worktree-audit.mjs",
   "skills/poteto-help/SKILL.md",
+  "skills/no-prose/SKILL.md",
 ];
 const forbiddenInPatched = [
   /~\/\.cursor\//,

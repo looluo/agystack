@@ -127,7 +127,19 @@ function ensureUpstream(lock, { sync, commitOverride }) {
     encoding: "utf8",
   }).trim();
   if (sync || !currentHead.startsWith(targetCommit.slice(0, 7))) {
-    execFileSync("git", ["-C", CACHE_REPO, "fetch", "origin", targetCommit], { stdio: "inherit" });
+    let hasLocalCommit = false;
+    try {
+      execFileSync("git", ["-C", CACHE_REPO, "cat-file", "-e", `${targetCommit}^{commit}`], { stdio: "ignore" });
+      hasLocalCommit = true;
+    } catch {
+      hasLocalCommit = false;
+    }
+    if (sync || !hasLocalCommit) {
+      const fetchArgs = /^[0-9a-f]{40}$/i.test(targetCommit)
+        ? ["fetch", "origin", targetCommit]
+        : ["fetch", "origin"];
+      execFileSync("git", ["-C", CACHE_REPO, ...fetchArgs], { stdio: "inherit" });
+    }
     execFileSync("git", ["-C", CACHE_REPO, "checkout", targetCommit], { stdio: "inherit" });
   }
 }
@@ -446,6 +458,22 @@ function patchPotetoHelp(text) {
   return out;
 }
 
+function patchNoProse(text) {
+  let out = replaceExact(
+    text,
+    "`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `.cursor/skills/**`, and architecture or spec docs",
+    "`AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/rules/**`, `.agents/skills/**`, and architecture or spec docs",
+    "no-prose inventory paths"
+  );
+  out = replaceExact(
+    out,
+    "`AGENTS.md` and `CLAUDE.md`",
+    "`AGENTS.md`, `GEMINI.md`, and `CLAUDE.md`",
+    "no-prose root files"
+  );
+  return out;
+}
+
 function buildManifest(lock) {
   return (
     JSON.stringify(
@@ -491,16 +519,17 @@ function render(lock) {
     throw new Error(`Upstream pstack not found at ${upstreamDir}`);
   }
 
+  const allUpstreamSkills = readdirSync(upstreamSkillsDir)
+    .filter((name) => !EXCLUDED_SKILLS.has(name) && existsSync(join(upstreamSkillsDir, name, "SKILL.md")))
+    .sort();
+
   const adapterText = readFileSync(join(TEMPLATES_DIR, "antigravity.md"), "utf8");
   const setupSkillText = readFileSync(join(TEMPLATES_DIR, "setup-pstack.SKILL.md"), "utf8");
   const worktreeAuditMjsText = readFileSync(join(TEMPLATES_DIR, "worktree-audit.mjs"), "utf8");
   const readmeText = readFileSync(join(TEMPLATES_DIR, "README.md"), "utf8")
     .replaceAll("{{VERSION}}", lock.version)
-    .replaceAll("{{COMMIT}}", lock.commit);
-
-  const allUpstreamSkills = readdirSync(upstreamSkillsDir)
-    .filter((name) => !EXCLUDED_SKILLS.has(name) && existsSync(join(upstreamSkillsDir, name, "SKILL.md")))
-    .sort();
+    .replaceAll("{{COMMIT}}", lock.commit)
+    .replaceAll("{{SKILL_COUNT}}", String(allUpstreamSkills.length));
 
   const files = new Map();
 
@@ -558,6 +587,7 @@ function render(lock) {
     ["skills/poteto-mode/playbooks/worktree-cleanup.md", patchWorktreeCleanup],
     ["skills/poteto-mode/scripts/worktree-audit.sh", patchWorktreeAuditSh],
     ["skills/poteto-help/SKILL.md", patchPotetoHelp],
+    ["skills/no-prose/SKILL.md", patchNoProse],
   ]);
 
   for (const [rel, fn] of patchMap) {

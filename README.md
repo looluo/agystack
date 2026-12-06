@@ -1,6 +1,6 @@
 # pstack for Google Antigravity (`agystack`)
 
-Google Antigravity (App & `agy` CLI) port of [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) `v0.15.50` (upstream commit `eb55343`), originally authored by [Lauren Tan (`poteto`)](https://x.com/poteto).
+Google Antigravity (App & `agy` CLI) port of [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) `v0.15.51` (upstream commit `aa9d1df`), originally authored by [Lauren Tan (`poteto`)](https://x.com/poteto).
 
 > *if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.*
 
@@ -61,7 +61,7 @@ New to pstack? Read the local [pstack guide](./docs/guide/README.md) and the [An
 
 ## Included components
 
-- **58 Skills** under [`skills/`](./skills/) (22 playbooks in `poteto-mode`, 24 engineering principle skills, plus workflow skills such as `arena`, `swarm`, `interrogate`, `architect`, `tdd`, `recall`, `reflect`, `show-me-your-work`, `statechart`, `unslop`, `technical-writing`, and more).
+- **59 Skills** under [`skills/`](./skills/) (22 playbooks in `poteto-mode`, 24 engineering principle skills, plus workflow skills such as `arena`, `swarm`, `interrogate`, `architect`, `tdd`, `recall`, `reflect`, `show-me-your-work`, `statechart`, `unslop`, `no-prose`, `technical-writing`, and more).
 - **2 Custom Subagents** under [`agents/`](./agents/): `poteto-agent` and `comment-sicko`.
 - **10+ Guide & Harness Docs** under [`docs/guide/`](./docs/guide/) and [`docs/harness/antigravity.md`](./docs/harness/antigravity.md).
 

@@ -61,7 +61,7 @@ New to pstack? Read the local [pstack guide](./docs/guide/README.md) and the [An
 
 ## Included components
 
-- **58 Skills** under [`skills/`](./skills/) (22 playbooks in `poteto-mode`, 24 engineering principle skills, plus workflow skills such as `arena`, `swarm`, `interrogate`, `architect`, `tdd`, `recall`, `reflect`, `show-me-your-work`, `statechart`, `unslop`, `technical-writing`, and more).
+- **{{SKILL_COUNT}} Skills** under [`skills/`](./skills/) (22 playbooks in `poteto-mode`, 24 engineering principle skills, plus workflow skills such as `arena`, `swarm`, `interrogate`, `architect`, `tdd`, `recall`, `reflect`, `show-me-your-work`, `statechart`, `unslop`, `no-prose`, `technical-writing`, and more).
 - **2 Custom Subagents** under [`agents/`](./agents/): `poteto-agent` and `comment-sicko`.
 - **10+ Guide & Harness Docs** under [`docs/guide/`](./docs/guide/) and [`docs/harness/antigravity.md`](./docs/harness/antigravity.md).
 

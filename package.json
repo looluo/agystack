@@ -1,6 +1,6 @@
 {
   "name": "agystack",
-  "version": "0.15.50",
+  "version": "0.15.51",
   "private": true,
   "type": "module",
   "description": "Google Antigravity (App & CLI) port of cursor/plugins/pstack",
