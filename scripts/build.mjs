@@ -716,7 +716,7 @@ function render(lock) {
   return { files, skillCount: allUpstreamSkills.length, wrappedCount };
 }
 
-// Managed paths owned by build.mjs (preserves docs/pstack_antigravity_spec.md, scripts/, upstream.lock.json, package.json, .gitignore).
+// Managed paths owned by build.mjs (preserves scripts/, upstream.lock.json, package.json, .gitignore).
 const MANAGED_DIRS = [".antigravity-plugin", "agents", "assets", "docs/guide", "docs/harness", "skills"];
 const MANAGED_FILES = ["README.md", "LICENSE"];
 
