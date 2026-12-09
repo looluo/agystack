@@ -223,6 +223,12 @@ function patchPotetoMode(text) {
     "`/pstack:setup-pstack` writes `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\\.gemini\\config\\rules\\pstack-models.md` on Windows)",
     "poteto-mode pstack-models path"
   );
+  out = replaceExact(
+    out,
+    "A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5.",
+    "A line of `inherit`, `inherit-parent`, or `auto` runs the role on the parent model, so omit `Model` (or pass `inherit`) and keep `poteto-agent` (it defaults to `model: inherit`).",
+    "poteto-mode inherit-parent sentence"
+  );
   return out;
 }
 
@@ -663,9 +669,12 @@ function render(lock) {
     }
   }
 
-  for (const [key, skillsUsing] of usedKeys) {
-    if (!adapterText.includes(key)) {
-      problems.push(`${ADAPTER_REL} is missing a row/entry for ${key} (used by: ${skillsUsing.join(", ")})`);
+  const adapterEntryLines = adapterText.split(/\r?\n/).filter((line) => /^[|#]/.test(line));
+  for (const key of [...CURSOR_TERMS.map((t) => t.key), ROUTE_KEY]) {
+    if (!adapterEntryLines.some((line) => line.includes(key))) {
+      const skillsUsing = usedKeys.get(key) ?? [];
+      const suffix = skillsUsing.length > 0 ? ` (used by: ${skillsUsing.join(", ")})` : "";
+      problems.push(`${ADAPTER_REL} is missing a table row or heading for ${key}${suffix}`);
     }
   }
 
@@ -764,7 +773,6 @@ const lock = JSON.parse(readFileSync(LOCK_PATH, "utf8"));
 if (opts.commitOverride) {
   lock.commit = opts.commitOverride;
   if (opts.versionOverride) lock.version = opts.versionOverride;
-  writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + "\n");
 }
 
 ensureUpstream(lock, opts);
@@ -789,6 +797,10 @@ if (opts.check) {
   }
   console.log(`OK: plugin tree is up to date (${skillCount} skills, ${files.size} managed files).`);
   process.exit(0);
+}
+
+if (opts.commitOverride) {
+  writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + "\n");
 }
 
 // Clean managed directories and write fresh output.
