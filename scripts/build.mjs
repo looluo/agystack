@@ -75,11 +75,15 @@ function walk(dir) {
   });
 }
 
-function readEntry(filePath) {
-  return {
-    bytes: readFileSync(filePath),
-    executable: filePath.endsWith(".sh") || (statSync(filePath).mode & 0o111) !== 0,
-  };
+// Map of repo-relative path -> git index mode ("100644", "100755", ...) for paths under `pathspec`.
+function gitIndexModes(repo, pathspecs) {
+  const out = execFileSync("git", ["-C", repo, "ls-files", "-s", "-z", "--", ...pathspecs], { encoding: "utf8" });
+  const modes = new Map();
+  for (const record of out.split("\0")) {
+    const m = record.match(/^(\d{6}) [0-9a-f]+ \d\t(.+)$/s);
+    if (m) modes.set(m[2], m[1]);
+  }
+  return modes;
 }
 
 function replaceExact(text, target, replacement, label) {
@@ -532,6 +536,15 @@ function render(lock) {
     .replaceAll("{{COMMIT}}", lock.commit)
     .replaceAll("{{SKILL_COUNT}}", String(allUpstreamSkills.length));
 
+  // Upstream's git index is the single source of truth for executable bits (stat is unreliable on Windows).
+  const upstreamModes = gitIndexModes(CACHE_REPO, [lock.subpath]);
+  const readEntry = (full) => {
+    const upstreamPath = toPosix(relative(CACHE_REPO, full));
+    const mode = upstreamModes.get(upstreamPath);
+    if (!mode) throw new Error(`Upstream file not tracked in ${CACHE_REPO}: ${upstreamPath}`);
+    return { bytes: readFileSync(full), executable: mode === "100755" };
+  };
+
   const files = new Map();
 
   // Copy skills (excluding EXCLUDED_SKILLS), agents, assets, docs/guide, LICENSE.
@@ -711,14 +724,22 @@ function collectManagedOnDisk() {
   const onDisk = new Map();
   for (const dir of MANAGED_DIRS) {
     for (const full of walk(join(ROOT, dir))) {
-      onDisk.set(toPosix(relative(ROOT, full)), readEntry(full));
+      onDisk.set(toPosix(relative(ROOT, full)), readFileSync(full));
     }
   }
   for (const file of MANAGED_FILES) {
     const full = join(ROOT, file);
-    if (existsSync(full)) onDisk.set(file, readEntry(full));
+    if (existsSync(full)) onDisk.set(file, readFileSync(full));
   }
   return onDisk;
+}
+
+// Tracked managed files whose index mode differs from the desired executable bit: [path, wantExecutable][].
+function modeMismatches(files) {
+  const indexModes = gitIndexModes(ROOT, [...MANAGED_DIRS, ...MANAGED_FILES]);
+  return [...files]
+    .filter(([rel, { executable }]) => indexModes.has(rel) && (indexModes.get(rel) === "100755") !== executable)
+    .map(([rel, { executable }]) => [rel, executable]);
 }
 
 function parseArgs(argv) {
@@ -755,11 +776,15 @@ if (opts.check) {
   const drifted = allPaths.filter((p) => {
     const want = files.get(p);
     const have = onDisk.get(p);
-    return !want || !have || !want.bytes.equals(have.bytes);
+    return !want || !have || !want.bytes.equals(have);
   });
-  if (drifted.length > 0) {
+  const modeDrifted = modeMismatches(files).map(([p]) => p);
+  if (drifted.length > 0 || modeDrifted.length > 0) {
     for (const p of drifted.slice(0, 30)) console.error(`DRIFT ${p}`);
-    console.error(`Generated plugin tree is out of date (${drifted.length} files). Run \`node scripts/build.mjs\`.`);
+    for (const p of modeDrifted.slice(0, 30)) console.error(`MODE ${p}`);
+    console.error(
+      `Generated plugin tree is out of date (${drifted.length} content, ${modeDrifted.length} mode). Run \`node scripts/build.mjs\`.`
+    );
     process.exit(1);
   }
   console.log(`OK: plugin tree is up to date (${skillCount} skills, ${files.size} managed files).`);
@@ -783,6 +808,13 @@ for (const [rel, { bytes, executable }] of files) {
   } catch {
     // chmod may be a no-op on Windows.
   }
+}
+
+// chmod is a no-op on Windows with core.filemode=false, so record executable bits in the index directly.
+const mismatched = modeMismatches(files);
+for (const [flag, want] of [["+x", true], ["-x", false]]) {
+  const paths = mismatched.filter(([, executable]) => executable === want).map(([p]) => p);
+  if (paths.length > 0) execFileSync("git", ["-C", ROOT, "update-index", `--chmod=${flag}`, "--", ...paths]);
 }
 
 console.log(
