@@ -21,7 +21,7 @@ The remaining triggers live only here:
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (use **unslop** for prose). Before review → **no-comments**.
+- Before review → **no-comments** (use **unslop** for prose; omit Cursor-only `/deslop` silently without a `Skipped` line).
 - Shipping UI / IDE / CLI → Antigravity built-in `/browser` or a project `verify-*` skill for UI, and terminal verification or a project `verify-*` skill for CLI.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.

@@ -75,7 +75,7 @@ Then proceed directly to the next step without stopping, asking, or retrying. Wh
 | Cursor Automations: routines, `update_state`, `api2.cursor.sh/automations` webhooks, `SendToUser`, `benny`, `/make-bot-ui` | Skip with the `Skipped in Antigravity:` line. For external event-driven runs, trigger `agy -p --output-format json` from GitHub Actions or a webhook runner. |
 | Bugbot | Bugbot comments on a GitHub PR are ordinary review threads; triage them with `gh api`. Skip steps that start, wait for, or configure Bugbot when the PR has no Bugbot check or comment. |
 | Cursor Cloud Agents | Map `environment: "cloud"` to `invoke_subagent` `Workspace: "share"` or a local `git worktree`. Skip steps requiring a Cursor cloud dashboard or remote Cursor VM. |
-| `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | For `/deslop`, skip with `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (or run `/pstack:unslop` for prose). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
+| `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | Omit `/deslop` silently (emit no `Skipped` line; use `/pstack:unslop` for prose and `/pstack:no-comments` before review). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
 | Built-in PR tool | Use `gh` CLI (e.g., `gh pr create`, `gh pr view`, `gh api`). That is not a skip, so emit no `Skipped` line. |
 
 ## App vs CLI notes

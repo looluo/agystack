@@ -203,7 +203,7 @@ function patchPotetoMode(text) {
   out = replaceExact(
     out,
     "- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.",
-    "- Before commit → `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (use **unslop** for prose). Before review → **no-comments**.",
+    "- Before review → **no-comments** (use **unslop** for prose; omit Cursor-only `/deslop` silently without a `Skipped` line).",
     "poteto-mode deslop line"
   );
   out = replaceExact(

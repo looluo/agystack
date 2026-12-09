@@ -55,7 +55,7 @@ New to pstack? Read the local [pstack guide](./docs/guide/README.md) and the [An
   - Zero-dependency `skills/poteto-mode/scripts/worktree-audit.mjs` alongside `worktree-audit.sh`.
 - **Graceful skips for Cursor-only features**:
   - `automations/benny/` and `skills/make-bot-ui/` (Cursor Automations / `api2.cursor.sh`) are omitted.
-  - `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`), Bugbot, and Cursor Cloud Agent steps gracefully emit `Skipped in Antigravity: <step>. <reason>.` or route to Antigravity equivalents (`/browser`, `gh` CLI).
+  - `cursor-team-kit` (`/deslop` is omitted silently with no `Skipped` line; `control-ui` / `control-cli` route to Antigravity `/browser`, terminal verification, or project `verify-*` skills), while Bugbot and Cursor Cloud Agent steps gracefully emit `Skipped in Antigravity: <step>. <reason>.` or route to Antigravity equivalents (`gh` CLI, `invoke_subagent`).
 - **App vs CLI notes**:
   - Antigravity App reloads newly created/edited skills automatically on the next turn; `agy` CLI users should run `/skills reload` after workflows like `/pstack:create-verification-skill` or `/pstack:automate-me`.
 
