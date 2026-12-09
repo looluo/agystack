@@ -9,6 +9,7 @@ tools:
   - read_file
   - run_command
   - send_message
+inheritMcp: false
 ---
 
 # Comment Sicko

@@ -75,11 +75,14 @@ function walk(dir) {
   });
 }
 
-function readEntry(filePath) {
-  return {
-    bytes: readFileSync(filePath),
-    executable: filePath.endsWith(".sh") || (statSync(filePath).mode & 0o111) !== 0,
-  };
+function gitIndexModes(repo, pathspecs) {
+  const out = execFileSync("git", ["-C", repo, "ls-files", "-s", "-z", "--", ...pathspecs], { encoding: "utf8" });
+  const modes = new Map();
+  for (const record of out.split("\0")) {
+    const m = record.match(/^(\d{6}) [0-9a-f]+ \d\t(.+)$/s);
+    if (m) modes.set(m[2], m[1]);
+  }
+  return modes;
 }
 
 function replaceExact(text, target, replacement, label) {
@@ -191,6 +194,7 @@ tools:
   - read_file
   - run_command
   - send_message
+inheritMcp: false
 ---`,
     "agents/comment-sicko.md frontmatter"
   );
@@ -203,7 +207,7 @@ function patchPotetoMode(text) {
   out = replaceExact(
     out,
     "- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.",
-    "- Before commit → `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (use **unslop** for prose). Before review → **no-comments**.",
+    "- Before review → **no-comments** (use **unslop** for prose; omit Cursor-only `/deslop` silently without a `Skipped` line).",
     "poteto-mode deslop line"
   );
   out = replaceExact(
@@ -217,6 +221,12 @@ function patchPotetoMode(text) {
     "`/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`",
     "`/pstack:setup-pstack` writes `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\\.gemini\\config\\rules\\pstack-models.md` on Windows)",
     "poteto-mode pstack-models path"
+  );
+  out = replaceExact(
+    out,
+    "A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5.",
+    "A line of `inherit`, `inherit-parent`, or `auto` runs the role on the parent model, so omit `Model` (or pass `inherit`) and keep `poteto-agent` (it defaults to `model: inherit`).",
+    "poteto-mode inherit-parent sentence"
   );
   return out;
 }
@@ -531,6 +541,15 @@ function render(lock) {
     .replaceAll("{{COMMIT}}", lock.commit)
     .replaceAll("{{SKILL_COUNT}}", String(allUpstreamSkills.length));
 
+  // Upstream's git index is the single source of truth for executable bits (stat is unreliable on Windows).
+  const upstreamModes = gitIndexModes(CACHE_REPO, [lock.subpath]);
+  const readEntry = (full) => {
+    const upstreamPath = toPosix(relative(CACHE_REPO, full));
+    const mode = upstreamModes.get(upstreamPath);
+    if (!mode) throw new Error(`Upstream file not tracked in ${CACHE_REPO}: ${upstreamPath}`);
+    return { bytes: readFileSync(full), executable: mode === "100755" };
+  };
+
   const files = new Map();
 
   // Copy skills (excluding EXCLUDED_SKILLS), agents, assets, docs/guide, LICENSE.
@@ -649,9 +668,12 @@ function render(lock) {
     }
   }
 
-  for (const [key, skillsUsing] of usedKeys) {
-    if (!adapterText.includes(key)) {
-      problems.push(`${ADAPTER_REL} is missing a row/entry for ${key} (used by: ${skillsUsing.join(", ")})`);
+  const adapterEntryLines = adapterText.split(/\r?\n/).filter((line) => /^[|#]/.test(line));
+  for (const key of [...CURSOR_TERMS.map((t) => t.key), ROUTE_KEY]) {
+    if (!adapterEntryLines.some((line) => line.includes(key))) {
+      const skillsUsing = usedKeys.get(key) ?? [];
+      const suffix = skillsUsing.length > 0 ? ` (used by: ${skillsUsing.join(", ")})` : "";
+      problems.push(`${ADAPTER_REL} is missing a table row or heading for ${key}${suffix}`);
     }
   }
 
@@ -702,7 +724,6 @@ function render(lock) {
   return { files, skillCount: allUpstreamSkills.length, wrappedCount };
 }
 
-// Managed paths owned by build.mjs (preserves docs/pstack_antigravity_spec.md, scripts/, upstream.lock.json, package.json, .gitignore).
 const MANAGED_DIRS = [".antigravity-plugin", "agents", "assets", "docs/guide", "docs/harness", "skills"];
 const MANAGED_FILES = ["README.md", "LICENSE"];
 
@@ -710,14 +731,21 @@ function collectManagedOnDisk() {
   const onDisk = new Map();
   for (const dir of MANAGED_DIRS) {
     for (const full of walk(join(ROOT, dir))) {
-      onDisk.set(toPosix(relative(ROOT, full)), readEntry(full));
+      onDisk.set(toPosix(relative(ROOT, full)), readFileSync(full));
     }
   }
   for (const file of MANAGED_FILES) {
     const full = join(ROOT, file);
-    if (existsSync(full)) onDisk.set(file, readEntry(full));
+    if (existsSync(full)) onDisk.set(file, readFileSync(full));
   }
   return onDisk;
+}
+
+function modeMismatches(files) {
+  const indexModes = gitIndexModes(ROOT, [...MANAGED_DIRS, ...MANAGED_FILES]);
+  return [...files]
+    .filter(([rel, { executable }]) => indexModes.has(rel) && (indexModes.get(rel) === "100755") !== executable)
+    .map(([rel, { executable }]) => [rel, executable]);
 }
 
 function parseArgs(argv) {
@@ -742,7 +770,6 @@ const lock = JSON.parse(readFileSync(LOCK_PATH, "utf8"));
 if (opts.commitOverride) {
   lock.commit = opts.commitOverride;
   if (opts.versionOverride) lock.version = opts.versionOverride;
-  writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + "\n");
 }
 
 ensureUpstream(lock, opts);
@@ -754,15 +781,23 @@ if (opts.check) {
   const drifted = allPaths.filter((p) => {
     const want = files.get(p);
     const have = onDisk.get(p);
-    return !want || !have || !want.bytes.equals(have.bytes);
+    return !want || !have || !want.bytes.equals(have);
   });
-  if (drifted.length > 0) {
+  const modeDrifted = modeMismatches(files).map(([p]) => p);
+  if (drifted.length > 0 || modeDrifted.length > 0) {
     for (const p of drifted.slice(0, 30)) console.error(`DRIFT ${p}`);
-    console.error(`Generated plugin tree is out of date (${drifted.length} files). Run \`node scripts/build.mjs\`.`);
+    for (const p of modeDrifted.slice(0, 30)) console.error(`MODE ${p}`);
+    console.error(
+      `Generated plugin tree is out of date (${drifted.length} content, ${modeDrifted.length} mode). Run \`node scripts/build.mjs\`.`
+    );
     process.exit(1);
   }
   console.log(`OK: plugin tree is up to date (${skillCount} skills, ${files.size} managed files).`);
   process.exit(0);
+}
+
+if (opts.commitOverride) {
+  writeFileSync(LOCK_PATH, JSON.stringify(lock, null, 2) + "\n");
 }
 
 // Clean managed directories and write fresh output.
@@ -782,6 +817,13 @@ for (const [rel, { bytes, executable }] of files) {
   } catch {
     // chmod may be a no-op on Windows.
   }
+}
+
+// chmod is a no-op on Windows with core.filemode=false, so record executable bits in the index directly.
+const mismatched = modeMismatches(files);
+for (const [flag, want] of [["+x", true], ["-x", false]]) {
+  const paths = mismatched.filter(([, executable]) => executable === want).map(([p]) => p);
+  if (paths.length > 0) execFileSync("git", ["-C", ROOT, "update-index", `--chmod=${flag}`, "--", ...paths]);
 }
 
 console.log(

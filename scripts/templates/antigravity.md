@@ -36,18 +36,18 @@ Antigravity subagents accept only four native `Model` values: `"inherit"`, `"pro
 
 | Cursor | Antigravity (App + CLI) |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh-fast` or `claude-fable-5-2-high` | Map by effort tier: `xhigh` or `high` -> `"pro"`; `medium` -> `"flash"` (or `"pro"` for critical code/judgment); `low` -> `"flash_lite"`. Drop `-fast`. Never pass the Cursor slug. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh-fast` or `claude-fable-5-2-high` | Map by effort tier: `xhigh` or `high` -> `"pro"`; `medium` -> `"flash"` (or `"pro"` for critical code/judgment); `low` -> `"flash_lite"`. Drop `-fast`. Never pass the Cursor slug. When the parent session already runs that family (such as a Claude parent for a `claude-*` slug), prefer `"inherit"`. |
 | `grok-*`, `gpt-*`, or `gemini-*` (e.g. `gemini-4-neon-xhigh`) | Map to `"pro"` (`xhigh`/`high`), `"flash"` (`medium`), `"flash_lite"` (`low`), or `"inherit"`. |
 | `auto` or `inherit-parent` | `"inherit"` (or omit `Model`). |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\.gemini\config\rules\pstack-models.md` on Windows) with YAML frontmatter `trigger: always_on`. Antigravity loads `always_on` rules into every new session. If not in context, read the file. If the file or role line is missing, map the skill's default slug using the rows above. |
-| Cross-vendor panels (`/pstack:arena`, `/pstack:interrogate`, `/pstack:show-me-your-work`) | Native subagents only accept Gemini tiers (`pro`, `flash`, `flash_lite`, `inherit`). Default panels diversify using `pro` and `flash` seats with distinct adversarial review lenses. If true cross-vendor diversity is configured via external CLI/MCP tools, invoke those explicitly. |
+| Cross-vendor panels (`/pstack:arena`, `/pstack:interrogate`, `/pstack:show-me-your-work`) | Native subagents accept only `pro`, `flash`, `flash_lite`, and `inherit`. `"inherit"` runs the parent session's model, which may be non-Gemini (such as Claude), so it is the only native cross-vendor seat. Seat panels as `inherit` + `pro` + `flash` for diversity, each with a distinct adversarial review lens. When the parent is itself Gemini, the panel diversifies by tier and lens only. |
 
 ## setup-pstack
 
 Antigravity discovers global modular rules in `~/.gemini/config/rules/*.md` (`%USERPROFILE%\.gemini\config\rules\*.md` on Windows) for both App and CLI, and **silently drops** rule files missing a valid `trigger` frontmatter key. Follow `skills/setup-pstack/SKILL.md` with these rules:
 
 - **Detect:** Available subagent model values are `pro`, `flash`, `flash_lite`, and `inherit`.
-- **Defaults:** Map budget levels (`large`, `medium`, `small`) across `pro`, `flash`, `flash_lite`, and `inherit`.
+- **Defaults:** Map budget levels (`large`, `medium`, `small`) across `pro`, `flash`, `flash_lite`, and `inherit`. `large` runs code and judgment roles on `inherit` (the parent model) and seats panels as `inherit` + `pro` + `flash`.
 - **Write:** Overwrite `~/.gemini/config/rules/pstack-models.md` with YAML frontmatter containing `trigger: always_on` (never `alwaysApply: true` and never `trigger: manual`, because `agy` CLI does not support `@<rule>` manual mentions). Never write role lines into `AGENTS.md` or `GEMINI.md`.
 
 ## Paths
@@ -75,7 +75,7 @@ Then proceed directly to the next step without stopping, asking, or retrying. Wh
 | Cursor Automations: routines, `update_state`, `api2.cursor.sh/automations` webhooks, `SendToUser`, `benny`, `/make-bot-ui` | Skip with the `Skipped in Antigravity:` line. For external event-driven runs, trigger `agy -p --output-format json` from GitHub Actions or a webhook runner. |
 | Bugbot | Bugbot comments on a GitHub PR are ordinary review threads; triage them with `gh api`. Skip steps that start, wait for, or configure Bugbot when the PR has no Bugbot check or comment. |
 | Cursor Cloud Agents | Map `environment: "cloud"` to `invoke_subagent` `Workspace: "share"` or a local `git worktree`. Skip steps requiring a Cursor cloud dashboard or remote Cursor VM. |
-| `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | For `/deslop`, skip with `Skipped in Antigravity: /deslop. cursor-team-kit is Cursor-only.` (or run `/pstack:unslop` for prose). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
+| `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | Omit `/deslop` silently (emit no `Skipped` line; use `/pstack:unslop` for prose and `/pstack:no-comments` before review). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
 | Built-in PR tool | Use `gh` CLI (e.g., `gh pr create`, `gh pr view`, `gh api`). That is not a skip, so emit no `Skipped` line. |
 
 ## App vs CLI notes
