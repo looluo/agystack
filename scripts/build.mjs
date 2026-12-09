@@ -75,7 +75,6 @@ function walk(dir) {
   });
 }
 
-// Map of repo-relative path -> git index mode ("100644", "100755", ...) for paths under `pathspec`.
 function gitIndexModes(repo, pathspecs) {
   const out = execFileSync("git", ["-C", repo, "ls-files", "-s", "-z", "--", ...pathspecs], { encoding: "utf8" });
   const modes = new Map();
@@ -725,7 +724,6 @@ function render(lock) {
   return { files, skillCount: allUpstreamSkills.length, wrappedCount };
 }
 
-// Managed paths owned by build.mjs (preserves scripts/, upstream.lock.json, package.json, .gitignore).
 const MANAGED_DIRS = [".antigravity-plugin", "agents", "assets", "docs/guide", "docs/harness", "skills"];
 const MANAGED_FILES = ["README.md", "LICENSE"];
 
@@ -743,7 +741,6 @@ function collectManagedOnDisk() {
   return onDisk;
 }
 
-// Tracked managed files whose index mode differs from the desired executable bit: [path, wantExecutable][].
 function modeMismatches(files) {
   const indexModes = gitIndexModes(ROOT, [...MANAGED_DIRS, ...MANAGED_FILES]);
   return [...files]

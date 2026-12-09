@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Validation suite for agystack. The official loader (`agy plugin validate --strict`) owns the
- * manifest, skill, and agent schemas; this script adds the port-specific checks the loader cannot know:
- * forbidden Cursor paths, agent tool policy, Cursor residue in patched files, adapter pointers, and links.
- */
 
 import { execFileSync, execSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -31,26 +26,35 @@ function walk(dir) {
   });
 }
 
-// Top-level scalar keys and `- item` lists only; enough for the agent tool-policy checks below.
-function parseSimpleFrontmatter(content) {
+function readAgentPolicy(content) {
   const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!m) return null;
-  const fields = new Map();
-  let currentKey = null;
+  if (!m) return { tools: [], inheritMcp: undefined };
+  const tools = [];
+  let inheritMcp;
+  let inTools = false;
   for (const line of m[1].split(/\r?\n/)) {
     const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    const item = line.match(/^\s+-\s+(.+)$/);
     if (kv) {
-      currentKey = kv[1];
-      fields.set(currentKey, kv[2].trim() === "" ? [] : kv[2].trim().replace(/^(["'])(.*)\1$/, "$2"));
-    } else if (item && Array.isArray(fields.get(currentKey))) {
-      fields.get(currentKey).push(item[1].trim().replace(/^(["'])(.*)\1$/, "$2"));
+      const [, key, rawVal] = kv;
+      const val = rawVal.trim().replace(/^(["'])(.*)\1$/, "$2");
+      inTools = key === "tools" && val === "";
+      if (key === "tools" && val.startsWith("[") && val.endsWith("]")) {
+        for (const entry of val.slice(1, -1).split(",")) {
+          const item = entry.trim().replace(/^(["'])(.*)\1$/, "$2");
+          if (item) tools.push(item);
+        }
+      } else if (key === "inheritMcp") {
+        inheritMcp = val;
+      }
+      continue;
     }
+    const item = inTools && line.match(/^\s+-\s+(.+)$/);
+    if (item) tools.push(item[1].trim().replace(/^(["'])(.*)\1$/, "$2"));
   }
-  return fields;
+  return { tools, inheritMcp };
 }
 
-// 1. Official loader check. The shell resolves agy, agy.exe, or an agy.cmd shim; target `.` avoids quoting ROOT.
+// The shell resolves agy, agy.exe, or an agy.cmd shim; target `.` avoids quoting ROOT.
 function runAgyValidate() {
   try {
     return execSync("agy plugin validate --strict .", { cwd: ROOT, encoding: "utf8", stdio: "pipe" });
@@ -65,7 +69,6 @@ function runAgyValidate() {
 }
 const agyOutput = runAgyValidate();
 
-// 2. Forbidden/shadowed root files & excluded Cursor directories.
 const forbiddenPaths = [
   "plugin.json",
   ".cursor-plugin",
@@ -82,17 +85,15 @@ for (const rel of forbiddenPaths) {
   }
 }
 
-// 3. Agent tool policy: poteto-agent can write, comment-sicko stays read-only.
 const agentFiles = readdirSync(join(ROOT, "agents")).filter((n) => n.endsWith(".md")).sort();
 for (const file of agentFiles) {
   const text = readFileSync(join(ROOT, "agents", file), "utf8");
-  const fm = parseSimpleFrontmatter(text) ?? new Map();
+  const { tools: declaredTools, inheritMcp } = readAgentPolicy(text);
   const stem = file.replace(/\.md$/, "");
   if (/claude-|grok-|gpt-|is_background|~\/\.cursor\/plugins/i.test(text)) {
     fail(`agents/${file} still contains Cursor-only slug/field/path`);
   }
-  const declaredTools = fm.get("tools");
-  if (!Array.isArray(declaredTools) || declaredTools.length === 0) {
+  if (declaredTools.length === 0) {
     fail(`agents/${file} must explicitly declare a non-empty tools list`);
   } else if (stem === "poteto-agent") {
     for (const reqTool of ["read_file", "edit_file", "write_file", "run_command"]) {
@@ -106,13 +107,12 @@ for (const file of agentFiles) {
         fail(`agents/comment-sicko.md must stay read-only and omit ${forbiddenTool}`);
       }
     }
-    if (fm.get("inheritMcp") !== "false") {
+    if (inheritMcp !== "false") {
       fail("agents/comment-sicko.md must set inheritMcp: false so it cannot inherit write-capable MCP tools");
     }
   }
 }
 
-// 4. Audit statically patched files for zero unpatched Cursor write paths.
 const strictNoCursorPaths = [
   "agents/poteto-agent.md",
   "agents/comment-sicko.md",
@@ -155,8 +155,6 @@ for (const rel of strictNoCursorPaths) {
   }
 }
 
-// 5. Every skill referencing Cursor terms points to docs/harness/antigravity.md,
-//    and no skill markdown contains YAML frontmatter alwaysApply:.
 const skillsRoot = join(ROOT, "skills");
 const skillDirs = readdirSync(skillsRoot).filter((n) => statSync(join(skillsRoot, n)).isDirectory()).sort();
 const cursorReferenceRe =
@@ -180,7 +178,6 @@ for (const dir of skillDirs) {
   }
 }
 
-// 6. All relative markdown links resolve inside the repo.
 const mdRoots = ["agents", "docs/guide", "docs/harness", "skills"];
 const mdFiles = [
   join(ROOT, "README.md"),
@@ -200,7 +197,6 @@ for (const full of mdFiles) {
   }
 }
 
-// 7. Syntax check cross-platform Node scripts.
 try {
   execFileSync(process.execPath, ["--check", join(ROOT, "skills/poteto-mode/scripts/worktree-audit.mjs")], {
     stdio: "pipe",
