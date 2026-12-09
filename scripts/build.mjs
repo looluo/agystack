@@ -191,6 +191,7 @@ tools:
   - read_file
   - run_command
   - send_message
+inheritMcp: false
 ---`,
     "agents/comment-sicko.md frontmatter"
   );

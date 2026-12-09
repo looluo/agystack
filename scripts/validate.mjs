@@ -258,6 +258,9 @@ for (const file of agentFiles) {
         fail(`agents/comment-sicko.md must stay read-only and omit ${forbiddenTool}`);
       }
     }
+    if (fm.get("inheritMcp") !== "false") {
+      fail("agents/comment-sicko.md must set inheritMcp: false so it cannot inherit write-capable MCP tools");
+    }
   }
 }
 
