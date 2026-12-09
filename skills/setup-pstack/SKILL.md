@@ -18,7 +18,7 @@ Antigravity subagents (`invoke_subagent` `Model` parameter and `agents/*.md` `mo
 - `pro` — highest capability / deepest reasoning tier
 - `flash` — fast, balanced tier
 - `flash_lite` — lightest, cheapest tier for trivial or high-volume tasks
-- `inherit` — runs the role on the parent session's active model
+- `inherit` — runs the role on the parent session's active model, which may be a non-Gemini model (such as Claude); it is the only way to seat a cross-vendor reviewer
 
 Never write Cursor model slugs (`claude-*`, `grok-*`, `gpt-*`, `gemini-4-*`) into `pstack-models.md`.
 
@@ -32,23 +32,23 @@ If an existing rule still contains legacy Cursor slugs (such as `claude-*`, `gro
 
 **(a) Ask for a budget.** Use `ask_question` (or a numbered plain-text list in headless `-p` mode). Offer these three options with these exact labels, and name the current budget when the rule records one. With no existing rule, note that `large` matches the default configuration:
 
-- `large — maximum rigor (pro-first)`
-- `medium — balanced (pro for hard code/judgment, flash for panels & workers)`
+- `large — maximum rigor (parent model for code/judgment, inherit + pro + flash panels)`
+- `medium — balanced (pro for hard code/judgment, inherit + flash panels)`
 - `small — lean budget (flash-first, flash_lite for routine workers)`
 
 **(b) Apply it.** Map each role according to the selected budget (preserving explicit `inherit` overrides on a re-run unless the user changes them):
 
 | Role | `large` | `medium` | `small` |
 | --- | --- | --- | --- |
-| `feature, refactoring` | `pro` | `pro` | `flash` |
-| `bug-fix` | `pro` | `pro` | `flash` |
-| `perf-issue` | `pro` | `pro` | `flash` |
-| `hillclimb` | `pro` | `pro` | `flash` |
-| `judgment and prose` | `pro` | `pro` | `flash` |
-| `arena runners` | `pro, pro, flash` | `pro, flash` | `flash, flash` |
+| `feature, refactoring` | `inherit` | `pro` | `flash` |
+| `bug-fix` | `inherit` | `pro` | `flash` |
+| `perf-issue` | `inherit` | `pro` | `flash` |
+| `hillclimb` | `inherit` | `pro` | `flash` |
+| `judgment and prose` | `inherit` | `pro` | `flash` |
+| `arena runners` | `inherit, pro, flash` | `inherit, flash` | `flash, flash` |
 | `arena cross-judge pool` | `pro` | `pro` | `flash` |
 | `swarm workers` | `flash` | `flash` | `flash_lite` |
-| `interrogate reviewers` | `pro, flash` | `pro, flash` | `flash, flash_lite` |
+| `interrogate reviewers` | `inherit, pro` | `inherit, flash` | `flash, flash_lite` |
 
 **(c) Show the roles and confirm.** Show every role with its mapped tier (and list any retired lines dropped or legacy slugs migrated in step 2). Ask via `ask_question` whether to accept as-is or adjust specific roles using `pro`, `flash`, `flash_lite`, or `inherit`. For panel roles (`arena runners`, `interrogate reviewers`), the value is a comma-separated list whose length sets the subagent fan-out count. `arena cross-judge pool` sets the preferred judge tier. `swarm workers` is the default tier for fan-out workers unless a race assigns another model per arm.
 
@@ -76,15 +76,15 @@ description: Per-role model and reasoning budget mapping for pstack workflows
 # Valid tiers: pro, flash, flash_lite, inherit.
 # defaults: 3
 # budget: large
-feature, refactoring: pro
-bug-fix: pro
-perf-issue: pro
-hillclimb: pro
-judgment and prose: pro
-arena runners: pro, pro, flash
+feature, refactoring: inherit
+bug-fix: inherit
+perf-issue: inherit
+hillclimb: inherit
+judgment and prose: inherit
+arena runners: inherit, pro, flash
 arena cross-judge pool: pro
 swarm workers: flash
-interrogate reviewers: pro, flash
+interrogate reviewers: inherit, pro
 ```
 
 ### 6. Confirm
