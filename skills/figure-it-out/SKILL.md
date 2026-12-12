@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Figure it out
 
-In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
+In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) via `read_file` once per session (in parallel with the target playbook; skip if the quick map in `pstack-models.md` already covers the task) before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
 
 When the task matches no playbook, design one. The deliverable before any code is the workflow itself: a sequence of phases that scales rigor to the task, runs the scientific method, and leaves a decision trail a human can audit after stepping away.
 

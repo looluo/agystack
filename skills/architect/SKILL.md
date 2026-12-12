@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Architect
 
-In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
+In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) via `read_file` once per session (in parallel with the target playbook; skip if the quick map in `pstack-models.md` already covers the task) before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
 
 Before writing code, trace every system the change touches, then sketch two different shapes for it (types, signatures, module boundaries) and pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Redesign instead of patching if workarounds repeat.
 

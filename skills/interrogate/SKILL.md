@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Interrogate
 
-In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
+In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) via `read_file` once per session (in parallel with the target playbook; skip if the quick map in `pstack-models.md` already covers the task) before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
 
 Adversaries try to break a change or a design. A finding survives only when a run proves it. Report the findings. Do not apply fixes.
 

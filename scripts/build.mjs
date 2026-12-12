@@ -176,6 +176,12 @@ inheritCustomizations: true
     "search `~/.gemini/config/plugins/` (Windows: `%USERPROFILE%\\.gemini\\config\\plugins\\`) and `<workspace>/.agents/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.antigravity-plugin/plugin.json` (or `plugin.json`) has the highest `version`.",
     "agents/poteto-agent.md plugin lookup"
   );
+  out = replaceExact(
+    out,
+    "Navigate to a leaf `principle-*` skill whenever you apply that principle.",
+    "Read any leaf `principle-*` skill paths named in your kickoff on turn 1 alongside `SKILL.md`, and navigate to any other leaf `principle-*` skill whenever you apply that principle.",
+    "agents/poteto-agent.md leaf principle read"
+  );
   return out;
 }
 
@@ -198,12 +204,18 @@ inheritMcp: false
 ---`,
     "agents/comment-sicko.md frontmatter"
   );
-  out = `${out.trimEnd()}\n\nIn Antigravity, this subagent is strictly read-only. Never edit or write files through shell commands; report exact file paths, line numbers, proposed comment deletions, \`MUST KILL\` flags, and skips so the parent \`/pstack:no-comments\` run applies accepted edits.\n`;
+  out = `${out.trimEnd()}\n\nIn Antigravity, this subagent is strictly read-only. Never edit or write files through shell commands; report exact file paths, line numbers, proposed comment deletions, \`MUST KILL\` flags, and skips so the parent \`/pstack:no-comments\` run applies accepted edits. Because MCP tools are disabled for read-only safety, gather diff scope in one shell call (such as \`git diff --unified=3\` or \`git status --short\`) and inspect candidate files with parallel \`read_file\` calls rather than repeated shell commands.\n`;
   return out;
 }
 
 function patchPotetoMode(text) {
   let out = text;
+  out = replaceExact(
+    out,
+    "Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.",
+    "Keep the rest of the kickoff to the goal and the task, plus this file's absolute path and the 1–3 most relevant leaf `principle-*/SKILL.md` paths for a `poteto-agent` so the delegate reads them on turn 1.",
+    "poteto-mode kickoff principles"
+  );
   out = replaceExact(
     out,
     "- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.",
@@ -468,6 +480,15 @@ function patchPotetoHelp(text) {
   return out;
 }
 
+function patchBugFixPlaybook(text) {
+  return replaceExact(
+    text,
+    "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope.",
+    "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a `poteto-agent` subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope. Mandatory once root cause is proven for non-trivial or multi-file fixes: delegate code edits instead of implementing in the main thread, pass `Workspace: \"share\"` when spawning `>=2` concurrent writers, and offload screenshot checks to `research` with `Model: \"flash\"`.",
+    "bug-fix playbook delegation"
+  );
+}
+
 function patchNoProse(text) {
   let out = replaceExact(
     text,
@@ -600,6 +621,7 @@ function render(lock) {
     ["skills/recall/SKILL.md", patchRecall],
     ["skills/reflect/SKILL.md", patchReflect],
     ["skills/show-me-your-work/SKILL.md", patchShowMeYourWork],
+    ["skills/poteto-mode/playbooks/bug-fix.md", patchBugFixPlaybook],
     ["skills/poteto-mode/playbooks/session-pickup.md", patchSessionPickup],
     ["skills/poteto-mode/playbooks/eval.md", patchEvalPlaybook],
     ["skills/poteto-mode/playbooks/authoring-a-skill.md", patchAuthoringSkillPlaybook],
@@ -617,7 +639,8 @@ function render(lock) {
 
   // Classify every skill for Cursor terms and inject Antigravity adapter line right below H1.
   const adapterLine =
-    `In Antigravity, read [the Antigravity adapter](../../${ADAPTER_REL}) once per session before you follow this skill. ` +
+    `In Antigravity, read [the Antigravity adapter](../../${ADAPTER_REL}) via \`read_file\` once per session ` +
+    "(in parallel with the target playbook; skip if the quick map in `pstack-models.md` already covers the task) before you follow this skill. " +
     "It maps the Cursor names in pstack skills to Antigravity.";
 
   const problems = [];
