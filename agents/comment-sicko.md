@@ -40,4 +40,4 @@ Every flag names code inside the scope and tells the truth. I invent nothing. I 
 
 Report only. Name touched files, deletion count, `MUST KILL` flags with one line each, and skips.
 
-In Antigravity, this subagent is strictly read-only. Never edit or write files through shell commands; report exact file paths, line numbers, proposed comment deletions, `MUST KILL` flags, and skips so the parent `/pstack:no-comments` run applies accepted edits.
+In Antigravity, this subagent is strictly read-only. Never edit or write files through shell commands; report exact file paths, line numbers, proposed comment deletions, `MUST KILL` flags, and skips so the parent `/pstack:no-comments` run applies accepted edits. Because MCP tools are disabled for read-only safety, gather diff scope in one shell call (such as `git diff --unified=3` or `git status --short`) and inspect candidate files with parallel `read_file` calls rather than repeated shell commands.

@@ -1,6 +1,6 @@
 # pstack in Google Antigravity (App & CLI)
 
-pstack skills use Cursor names. In Google Antigravity (both Antigravity App and `agy` CLI), read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the installed plugin directory holding `skills/`, `agents/`, and `docs/` (globally `~/.gemini/config/plugins/pstack/` on macOS/Linux or `%USERPROFILE%\.gemini\config\plugins\pstack\` on Windows, or `<workspace>/.agents/plugins/pstack/`). If a Cursor field has no row, drop it and say so. Never pass a field or value that an Antigravity tool schema rejects.
+pstack skills use Cursor names. In Google Antigravity (both Antigravity App and `agy` CLI), read this file via `read_file` (in parallel with the target playbook; skip on standard runs when the quick map in `pstack-models.md` already covers your steps) once per session, then map each Cursor name in a skill with the tables below. Never read `<pstack>` markdown files via `run_command` (`Get-Content`/`cat`). `<pstack>` means the installed plugin directory holding `skills/`, `agents/`, and `docs/` (globally `~/.gemini/config/plugins/pstack/` on macOS/Linux or `%USERPROFILE%\.gemini\config\plugins\pstack\` on Windows, or `<workspace>/.agents/plugins/pstack/`). If a Cursor field has no row, drop it and say so. Never pass a field or value that an Antigravity tool schema rejects.
 
 ## Tools
 
@@ -9,8 +9,8 @@ pstack skills use Cursor names. In Google Antigravity (both Antigravity App and 
 | `Task` | `invoke_subagent` |
 | `AskQuestion` (including `allow_multiple`) | `ask_question` (map `allow_multiple` to `is_multi_select`). In headless CLI `-p` mode or if `ask_question` is unavailable, ask in plain text with a numbered option list. |
 | Open a todolist, or copy steps into the todolist tool | `update_steps` (and `update_focus` for current phase status). When a list exceeds 12 items or `update_steps` is unavailable, keep a Markdown checklist in your reply or a scratch file and update it at each phase. |
-| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` directly via `read_file` and follow it. When telling the user to invoke a skill themselves, write `/pstack:<name>`. |
-| `Grep`, `Glob` | Use the session's built-in search/list tools if present; otherwise run `rg` / `git ls-files` (or PowerShell `Get-ChildItem` / `Select-String` on Windows) via `run_command`. |
+| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` directly via parallel `read_file` (never `run_command` `Get-Content`/`cat`) and follow it. When telling the user to invoke a skill themselves, write `/pstack:<name>`. |
+| `Grep`, `Glob` | Use the session's built-in or fast MCP search tools (`agy-fast` / `agy-fff`) if present; otherwise run `rg` / `git ls-files` (or PowerShell `Get-ChildItem` / `Select-String` on Windows) via `run_command`. |
 | `/loop <interval>` recurring patrol | Use the native `schedule` tool (`CronExpression` / `DurationSeconds`), CLI `/schedule`, or App `/automation`. |
 | Built-in `create-skill` | Author `SKILL.md` directly under `<workspace>/.agents/skills/<name>/SKILL.md` (or `~/.gemini/config/skills/<name>/SKILL.md`, 1-level depth under `skills/`, with `name` matching the folder name). Remind `agy` CLI users to run `/skills reload`. |
 
@@ -19,12 +19,12 @@ pstack skills use Cursor names. In Google Antigravity (both Antigravity App and 
 | Cursor | Antigravity (App + CLI) |
 | --- | --- |
 | `subagent_type: generalPurpose` | Use the built-in `self` subagent (or `research` for read-only codebase/web exploration). |
-| `poteto-agent`, `comment-sicko` | `poteto-agent`, `comment-sicko` (exact `TypeName` listed in the session `<subagents>` catalog; use `pstack:` prefix only if a surface namespaces agent names). `poteto-agent` explicitly declares `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`, and `send_message`. |
+| `poteto-agent`, `comment-sicko` | `poteto-agent`, `comment-sicko` (exact `TypeName` listed in the session `<subagents>` catalog; use `pstack:` prefix only if a surface namespaces agent names). `poteto-agent` explicitly declares `read_file`, `edit_file`, `write_file`, `run_command`, `search_web`, and `send_message` with `inheritMcp: true`. `comment-sicko` sets `inheritMcp: false` for strict read-only safety and defaults to `Model: "flash"` (`swarm workers` tier). |
 | The `model:` line in `poteto-agent`'s file | Statically rewritten to `model: inherit` in this port. Pass `Model` on `invoke_subagent` only using Antigravity's native values (`"inherit"`, `"pro"`, `"flash"`, `"flash_lite"`), mapped via the Models table. Never pass a Cursor slug (`claude-*`, `grok-*`, `gpt-*`, `gemini-4-*`). |
 | `readonly: true` | No `readonly` parameter. Use `research` or a read-only custom agent (`pstack:comment-sicko`, which restricts `tools` to read-only built-ins), or state "do not modify files" in the brief and verify `git status` afterward. |
 | `readonly: false` | Default (`inheritMcp: true` on `pstack:poteto-agent` and `self`). |
-| `environment: "cloud"` | Pass `Workspace: "share"` (worktree-like shared git repo) or `Workspace: "branch"` (isolated clone) on `invoke_subagent` when branching off `HEAD`. When an explicit `cloud_base_branch` or manual worktree path is required (e.g. for `worktree-audit`), create a local worktree with `git worktree add <path> <base>` before spawning and pass its absolute path in the brief. |
-| `environment: "local"` | Omit `Workspace` (defaults to `"inherit"`). |
+| `environment: "cloud"` | Pass `Workspace: "share"` (worktree-like shared git repo) or `Workspace: "branch"` (isolated clone) on `invoke_subagent` when branching off `HEAD`. **Whenever spawning `>=2` concurrent code-writing `poteto-agent` subagents in the same turn, always pass `Workspace: "share"`** even if the playbook does not mention `cloud`, to avoid shared-worktree races. When an explicit `cloud_base_branch` or manual worktree path is required (e.g. for `worktree-audit`), create a local worktree with `git worktree add <path> <base>` before spawning and pass its absolute path in the brief. |
+| `environment: "local"` | Omit `Workspace` (defaults to `"inherit"`) only for a single active writer or read-only delegates. |
 | `cloud_base_branch: <b>` | Create a local worktree from `<b>` (`git worktree add <path> <b>`) before spawning, or instruct the `Workspace: "share"` worker to check out `<b>` first, and state the exact branch/path in the brief. |
 | `run_in_background: true` | Omit. `invoke_subagent` runs asynchronously in the background by default and wakes you when the subagent reports back. |
 | `resume` | Send a follow-up to the existing subagent via `send_message` using its `conversationId` if it is still alive; otherwise spawn a fresh subagent and paste the earlier result into its brief. |
@@ -41,6 +41,7 @@ Antigravity subagents accept only four native `Model` values: `"inherit"`, `"pro
 | `auto` or `inherit-parent` | `"inherit"` (or omit `Model`). |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\.gemini\config\rules\pstack-models.md` on Windows) with YAML frontmatter `trigger: always_on`. Antigravity loads `always_on` rules into every new session. If not in context, read the file. If the file or role line is missing, map the skill's default slug using the rows above. |
 | Cross-vendor panels (`/pstack:arena`, `/pstack:interrogate`, `/pstack:show-me-your-work`) | Native subagents accept only `pro`, `flash`, `flash_lite`, and `inherit`. `"inherit"` runs the parent session's model, which may be non-Gemini (such as Claude), so it is the only native cross-vendor seat. Seat panels as `inherit` + `pro` + `flash` for diversity, each with a distinct adversarial review lens. When the parent is itself Gemini, the panel diversifies by tier and lens only. |
+| `comment-sicko` (`/pstack:no-comments`) and screenshot inspection (`research`) | Use the `swarm workers` tier (`"flash"` by default) rather than `"pro"` or `"inherit"`. |
 
 ## setup-pstack
 
@@ -77,6 +78,13 @@ Then proceed directly to the next step without stopping, asking, or retrying. Wh
 | Cursor Cloud Agents | Map `environment: "cloud"` to `invoke_subagent` `Workspace: "share"` or a local `git worktree`. Skip steps requiring a Cursor cloud dashboard or remote Cursor VM. |
 | `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) | Omit `/deslop` silently (emit no `Skipped` line; use `/pstack:unslop` for prose and `/pstack:no-comments` before review). For `control-ui`, use Antigravity's built-in `/browser` subagent or a project `verify-*` / Playwright/CDP skill. For `control-cli`, drive the CLI directly via `run_command` or a project `verify-*` skill. |
 | Built-in PR tool | Use `gh` CLI (e.g., `gh pr create`, `gh pr view`, `gh api`). That is not a skip, so emit no `Skipped` line. |
+
+## Context & delegation hygiene
+
+- **Bug-fix delegation:** Once runtime evidence proves the root cause in `bug-fix.md`, delegate non-trivial or multi-file edits to `poteto-agent` rather than implementing them in the main thread (preserving review separation and a lean coordinator context).
+- **Visual / screenshot offloading:** Never `read_file` batches of `.png`/`.jpg`/`.webp` verification screenshots into a long main thread; spawn `research` with `Model: "flash"` and return text-only findings.
+- **Leaf principle handoff:** In every `poteto-agent` kickoff brief, list the absolute paths of the 1–3 most relevant `<pstack>/skills/principle-*/SKILL.md` files so the delegate reads them in full on turn 1 alongside `worker.md` and `poteto-mode/SKILL.md`.
+- **Main-thread context budget:** Keep the main thread under ~150k–200k tokens. When switching sub-tasks or nearing ~200k, run `/compact` or start a fresh session; after `/compact`, re-read only `poteto-mode/SKILL.md` and the active playbook if needed.
 
 ## App vs CLI notes
 

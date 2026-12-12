@@ -5,7 +5,7 @@ description: Configure which models pstack uses per role and at what reasoning b
 
 # Setup pstack
 
-In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
+In Antigravity, read [the Antigravity adapter](../../docs/harness/antigravity.md) via `read_file` once per session (in parallel with the target playbook; skip if the quick map in `pstack-models.md` already covers the task) before you follow this skill. It maps the Cursor names in pstack skills to Antigravity.
 
 Write `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\.gemini\config\rules\pstack-models.md` on Windows), an `always_on` Antigravity rule that sets pstack's subagent model tier per role across both Antigravity App and `agy` CLI.
 
@@ -72,6 +72,13 @@ Shape:
 trigger: always_on
 description: Per-role model and reasoning budget mapping for pstack workflows
 ---
+# Antigravity quick map (read docs/harness/antigravity.md only for edge cases or Cursor-only steps):
+# Tools: Task->invoke_subagent | AskQuestion->ask_question | todolist->update_steps/update_focus | /loop->schedule
+# Reads: always read <pstack>/**/*.md via parallel read_file (never run_command Get-Content/cat)
+# Subagents: poteto-agent/comment-sicko; omit run_in_background; >=2 concurrent writers -> Workspace: "share"
+# Models: only inherit | pro | flash | flash_lite (never Cursor slugs); comment-sicko & screenshot research -> flash
+# Hygiene: delegate bug-fix edits after repro; offload PNG checks to research(flash); list 1-3 principle-* paths in kickoffs
+#
 # pstack model configuration for Google Antigravity. One line per role. Delete a line to fall back to the skill default.
 # Valid tiers: pro, flash, flash_lite, inherit.
 # defaults: 3
