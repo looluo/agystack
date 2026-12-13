@@ -156,7 +156,6 @@ name: poteto-agent
 description: Delegate subagent for code-writing and helper tasks spawned during a /pstack:poteto-mode run. Use for delegates, not as the runner for /pstack:poteto-mode itself. Spawn a fresh poteto-agent for each new task, and resume one only in the strict cases that poteto-mode's Subagents section names. Reads the poteto-mode skill's SKILL.md in full before any work, including its inline Principles index.
 mainAgent: false
 subagent: true
-model: inherit
 commandExecutionPolicy: sandbox
 tools:
   - read_file
@@ -194,7 +193,6 @@ name: comment-sicko
 description: A deranged comment-hater that savors deletion and condemns workaround code.
 mainAgent: false
 subagent: true
-model: inherit
 commandExecutionPolicy: sandbox
 tools:
   - read_file
@@ -237,7 +235,7 @@ function patchPotetoMode(text) {
   out = replaceExact(
     out,
     "A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5.",
-    "A line of `inherit`, `inherit-parent`, or `auto` runs the role on the parent model, so omit `Model` (or pass `inherit`) and keep `poteto-agent` (it defaults to `model: inherit`).",
+    "A line of `inherit`, `inherit-parent`, or `auto` runs the role on the parent model, so omit `Model` (or pass `inherit`) and keep `poteto-agent` (its frontmatter omits `model:` so `invoke_subagent` defaults to `inherit` while still honoring explicit `Model` tiers).",
     "poteto-mode inherit-parent sentence"
   );
   return out;
@@ -382,12 +380,19 @@ function patchSessionPickup(text) {
 }
 
 function patchEvalPlaybook(text) {
-  return replaceExact(
+  let out = replaceExact(
     text,
+    "2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.",
+    "2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read. For git-backed comparative evals or dual-stack benchmarks, isolate each candidate's remote (use a separate local bare repository or strip shared `origin` refs) so a later candidate cannot inspect an earlier run's pushed branches or commits via `git branch -a` or `git log origin/...`.",
+    "eval playbook remote isolation"
+  );
+  out = replaceExact(
+    out,
     "Read each candidate's local transcript under the active workspace's `agent-transcripts/` directory (the system prompt names this path). Do not glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.",
     "Read each candidate subagent's local transcript under `~/.gemini/antigravity/brain/<conversationId>/.system_generated/logs/transcript.jsonl` (App) or `~/.gemini/antigravity-cli/brain/<conversationId>/.system_generated/logs/transcript.jsonl` (CLI) (Windows: `%USERPROFILE%\\.gemini\\...`), scoped strictly to the candidate conversation IDs spawned for this eval.",
     "eval playbook transcript path"
   );
+  return out;
 }
 
 function patchAuthoringSkillPlaybook(text) {
@@ -486,6 +491,31 @@ function patchBugFixPlaybook(text) {
     "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope.",
     "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a `poteto-agent` subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope. Mandatory once root cause is proven for non-trivial or multi-file fixes: delegate code edits instead of implementing in the main thread, pass `Workspace: \"share\"` when spawning `>=2` concurrent writers, and offload screenshot checks to `research` with `Model: \"flash\"`.",
     "bug-fix playbook delegation"
+  );
+}
+
+function patchFeaturePlaybook(text) {
+  let out = replaceExact(
+    text,
+    '5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass. Flag it.',
+    '5. Verify on the matching surface. "Inconclusive" or wrong-surface is not a pass. Flag it. When delivering a local package, archive, installer, or binary to the user, launch and smoke-test the built deliverable itself on at least one changed critical path rather than relying only on source-level tests. Never treat a verification or template/lint script that exited 0 with `SKIP` (such as a missing optional dependency) as passed—run it with the dependency available or flag the gap explicitly alongside the compensating real-surface check.',
+    "feature playbook deliverable gate"
+  );
+  out = replaceExact(
+    out,
+    "7. If the design is contested, `interrogate` before shipping.",
+    "7. For non-trivial or multi-file changes, run one independent read-only code review via a fresh `research` subagent (distinct from the implementer and in addition to `comment-sicko`, checking edge cases, state resets, error paths, and test gaps) before shipping. If the design is contested, `interrogate` before shipping.",
+    "feature playbook independent review"
+  );
+  return out;
+}
+
+function patchNoComments(text) {
+  return replaceExact(
+    text,
+    '1. Spawn `Task` with `subagent_type: "comment-sicko"`. Pass the scope. Pick each subagent\'s reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Do not restate its rules.',
+    '1. Spawn `Task` with `subagent_type: "comment-sicko"`. Pass the scope and `Model: "flash"` (or your `swarm workers` tier from `pstack-models.md`, such as `"flash_lite"` on `small` budget; never `"pro"` or `"inherit"`). Do not restate its rules.',
+    "no-comments model tier"
   );
 }
 
@@ -621,7 +651,9 @@ function render(lock) {
     ["skills/recall/SKILL.md", patchRecall],
     ["skills/reflect/SKILL.md", patchReflect],
     ["skills/show-me-your-work/SKILL.md", patchShowMeYourWork],
+    ["skills/no-comments/SKILL.md", patchNoComments],
     ["skills/poteto-mode/playbooks/bug-fix.md", patchBugFixPlaybook],
+    ["skills/poteto-mode/playbooks/feature.md", patchFeaturePlaybook],
     ["skills/poteto-mode/playbooks/session-pickup.md", patchSessionPickup],
     ["skills/poteto-mode/playbooks/eval.md", patchEvalPlaybook],
     ["skills/poteto-mode/playbooks/authoring-a-skill.md", patchAuthoringSkillPlaybook],
