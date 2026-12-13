@@ -43,8 +43,8 @@ New to pstack? Read the local [pstack guide](./docs/guide/README.md) and the [An
 
 - **Native plugin manifest**: [`.antigravity-plugin/plugin.json`](./.antigravity-plugin/plugin.json) conforms to `https://antigravity.google/schemas/v1/plugin.json` (Cursor's root `plugin.json` and `.cursor-plugin/` are removed).
 - **Native custom subagents**:
-  - `pstack:poteto-agent` ([`agents/poteto-agent.md`](./agents/poteto-agent.md)): `mainAgent: false`, `subagent: true`, `model: inherit`, `commandExecutionPolicy: sandbox`, resolving plugin files under `~/.gemini/config/plugins/` and `<workspace>/.agents/plugins/`.
-  - `pstack:comment-sicko` ([`agents/comment-sicko.md`](./agents/comment-sicko.md)): read-only comment reviewer (`tools: [read_file, run_command, send_message]`).
+  - `pstack:poteto-agent` ([`agents/poteto-agent.md`](./agents/poteto-agent.md)): `mainAgent: false`, `subagent: true`, `commandExecutionPolicy: sandbox`, omitting frontmatter `model:` so `invoke_subagent` `Model` routing works per role, and resolving plugin files under `~/.gemini/config/plugins/` and `<workspace>/.agents/plugins/`.
+  - `pstack:comment-sicko` ([`agents/comment-sicko.md`](./agents/comment-sicko.md)): read-only comment reviewer (`tools: [read_file, run_command, send_message]`, `inheritMcp: false`, omitting frontmatter `model:` so `Model: "flash"` / `swarm workers` routing takes effect).
 - **Native Antigravity tool mapping** ([`docs/harness/antigravity.md`](./docs/harness/antigravity.md)):
   - `Task` → `invoke_subagent` (with `Workspace: "share"` / `"branch"` or local `git worktree add` for custom base branches)
   - `AskQuestion` → `ask_question` (plain-text fallback in headless `-p` mode)

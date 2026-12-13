@@ -28,9 +28,10 @@ function walk(dir) {
 
 function readAgentPolicy(content) {
   const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-  if (!m) return { tools: [], inheritMcp: undefined };
+  if (!m) return { tools: [], inheritMcp: undefined, model: undefined };
   const tools = [];
   let inheritMcp;
+  let model;
   let inTools = false;
   for (const line of m[1].split(/\r?\n/)) {
     const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
@@ -45,13 +46,15 @@ function readAgentPolicy(content) {
         }
       } else if (key === "inheritMcp") {
         inheritMcp = val;
+      } else if (key === "model") {
+        model = val;
       }
       continue;
     }
     const item = inTools && line.match(/^\s+-\s+(.+)$/);
     if (item) tools.push(item[1].trim().replace(/^(["'])(.*)\1$/, "$2"));
   }
-  return { tools, inheritMcp };
+  return { tools, inheritMcp, model };
 }
 
 // The shell resolves agy, agy.exe, or an agy.cmd shim; target `.` avoids quoting ROOT.
@@ -88,10 +91,13 @@ for (const rel of forbiddenPaths) {
 const agentFiles = readdirSync(join(ROOT, "agents")).filter((n) => n.endsWith(".md")).sort();
 for (const file of agentFiles) {
   const text = readFileSync(join(ROOT, "agents", file), "utf8");
-  const { tools: declaredTools, inheritMcp } = readAgentPolicy(text);
+  const { tools: declaredTools, inheritMcp, model } = readAgentPolicy(text);
   const stem = file.replace(/\.md$/, "");
   if (/claude-|grok-|gpt-|is_background|~\/\.cursor\/plugins/i.test(text)) {
     fail(`agents/${file} still contains Cursor-only slug/field/path`);
+  }
+  if (model !== undefined) {
+    fail(`agents/${file} must omit frontmatter model: (found ${JSON.stringify(model)}) because frontmatter model pins the subagent and overrides invoke_subagent Model routing`);
   }
   if (declaredTools.length === 0) {
     fail(`agents/${file} must explicitly declare a non-empty tools list`);

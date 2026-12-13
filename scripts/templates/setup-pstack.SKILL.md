@@ -13,7 +13,7 @@ Write `~/.gemini/config/rules/pstack-models.md` (`%USERPROFILE%\.gemini\config\r
 
 ### 1. Detect available model tiers
 
-Antigravity subagents (`invoke_subagent` `Model` parameter and `agents/*.md` `model` frontmatter) accept four native values:
+Antigravity subagents (`invoke_subagent` `Model` parameter; custom `agents/*.md` files omit frontmatter `model:` so caller routing takes effect) accept four native values:
 
 - `pro` — highest capability / deepest reasoning tier
 - `flash` — fast, balanced tier
@@ -78,6 +78,7 @@ description: Per-role model and reasoning budget mapping for pstack workflows
 # Subagents: poteto-agent/comment-sicko; omit run_in_background; >=2 concurrent writers -> Workspace: "share"
 # Models: only inherit | pro | flash | flash_lite (never Cursor slugs); comment-sicko & screenshot research -> flash
 # Hygiene: delegate bug-fix edits after repro; offload PNG checks to research(flash); list 1-3 principle-* paths in kickoffs
+# Gates: non-trivial PR -> 1 read-only research review beyond comment-sicko; local pkg -> smoke-test built artifact; never pass SKIPped checks silently
 #
 # pstack model configuration for Google Antigravity. One line per role. Delete a line to fall back to the skill default.
 # Valid tiers: pro, flash, flash_lite, inherit.
