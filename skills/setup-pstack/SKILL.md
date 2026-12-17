@@ -77,8 +77,8 @@ description: Per-role model and reasoning budget mapping for pstack workflows
 # Reads: always read <pstack>/**/*.md via parallel read_file (never run_command Get-Content/cat)
 # Subagents: poteto-agent/comment-sicko; omit run_in_background; >=2 concurrent writers -> Workspace: "share"
 # Models: only inherit | pro | flash | flash_lite (never Cursor slugs); comment-sicko & screenshot research -> flash
-# Hygiene: delegate bug-fix edits after repro; offload PNG checks to research(flash); list 1-3 principle-* paths in kickoffs
-# Gates: non-trivial PR -> 1 read-only research review beyond comment-sicko; local pkg -> smoke-test built artifact; never pass SKIPped checks silently
+# Hygiene: delegate multi-file tracing to research and bug-fix edits to poteto-agent; offload PNG checks to research(flash); list 1-3 principle-* paths in kickoffs
+# Gates: follow-up shifts action -> open its playbook (e.g. worktree-cleanup/shipping); non-trivial PR -> 1 read-only research review beyond comment-sicko; local pkg -> smoke-test built artifact; never pass SKIPped checks silently
 #
 # pstack model configuration for Google Antigravity. One line per role. Delete a line to fall back to the skill default.
 # Valid tiers: pro, flash, flash_lite, inherit.

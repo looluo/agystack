@@ -238,6 +238,12 @@ function patchPotetoMode(text) {
     "A line of `inherit`, `inherit-parent`, or `auto` runs the role on the parent model, so omit `Model` (or pass `inherit`) and keep `poteto-agent` (its frontmatter omits `model:` so `invoke_subagent` defaults to `inherit` while still honoring explicit `Model` tiers).",
     "poteto-mode inherit-parent sentence"
   );
+  out = replaceExact(
+    out,
+    "Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first.",
+    "Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. When a follow-up request in the same session shifts to another playbook (such as Shipping or Worktree cleanup), open that playbook and follow its gates instead of improvising.",
+    "poteto-mode same-session playbook switch"
+  );
   return out;
 }
 
@@ -486,12 +492,19 @@ function patchPotetoHelp(text) {
 }
 
 function patchBugFixPlaybook(text) {
-  return replaceExact(
+  let out = replaceExact(
     text,
+    "Confirm the surviving *mechanism* with runtime evidence before step 3's `architect` or an `interrogate` fan-out.",
+    "Confirm the surviving *mechanism* with runtime evidence before step 3's `architect` or an `interrogate` fan-out. For multi-file code tracing or large read-only exploration, delegate investigation to a `research` subagent so the main thread stays lean.",
+    "bug-fix playbook investigation delegation"
+  );
+  out = replaceExact(
+    out,
     "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope.",
     "3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a `poteto-agent` subagent using your configured bug-fix model (default `claude-opus-5-5-xhigh-fast`) with a specific scope. Mandatory once root cause is proven for non-trivial or multi-file fixes: delegate code edits instead of implementing in the main thread, pass `Workspace: \"share\"` when spawning `>=2` concurrent writers, and offload screenshot checks to `research` with `Model: \"flash\"`.",
     "bug-fix playbook delegation"
   );
+  return out;
 }
 
 function patchFeaturePlaybook(text) {
